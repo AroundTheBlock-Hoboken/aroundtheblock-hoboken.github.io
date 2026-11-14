@@ -251,3 +251,5 @@ section[id] { scroll-margin-top: 84px; }
 .biz-steps strong { display: block; font-size: 1.2rem; line-height: 1.25; }
 .biz-steps span { display: block; color: var(--muted); font-size: 1rem; margin-top: 2px; }
 @media (max-width: 640px) { .biz-steps { grid-template-columns: 1fr; } }
+
+.site-footer .social-line { margin: 14px 0 0; }
