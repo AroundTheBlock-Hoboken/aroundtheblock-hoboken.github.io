@@ -264,3 +264,6 @@ section[id] { scroll-margin-top: 84px; }
 .interests span { display: inline-block; border: 1.5px solid var(--line); border-radius: 999px; padding: 4px 14px; background: #fff; }
 .interests input:checked + span { background: var(--sage-light); border-color: var(--sage); font-weight: 700; }
 .interests input:focus-visible + span { outline: 3px solid var(--sage); }
+.photo-opt { display: flex; gap: 10px; align-items: center; margin: 10px 0; cursor: pointer; }
+.photo-opt[hidden] { display: none; }
+.photo-opt input { width: 20px; height: 20px; flex: none; }

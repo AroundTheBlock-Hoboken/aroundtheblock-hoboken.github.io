@@ -85,10 +85,10 @@
     const chips = el("fieldset", "interests"); chips.appendChild(el("legend", "", "Jobs I'm interested in"));
     INTERESTS.forEach(i => { const l = el("label"), c = input("interest", "checkbox", i); c.checked = (p.interests || []).includes(i); l.append(c, el("span", "", i)); chips.appendChild(l); });
     const go = el("button", "btn", "Save profile"); go.type = "submit";
-    f.append(circle, field("Add your photo (optional, never sent to employers)", pick), drop, field("Full name", name), field("Class year", year), field("Major", major),
+    f.append(circle, field("Add your photo (optional, only sent if you choose to include it)", pick), drop, field("Full name", name), field("Class year", year), field("Major", major),
       field("Phone (optional)", phone), field("When can you work? (optional)", avail),
       field(p.resumeName ? "Resume saved: " + p.resumeName + " (choose a file to replace it)" : "Resume (PDF or Word, up to 10 MB)", resume), chips,
-      el("p", "apply-note", "We privately store your profile, photo and resume so you can apply quickly. Your resume and details (not your photo or interests) go to a business only when you apply. You can delete your account here at any time."), go);
+      el("p", "apply-note", "We privately store your profile, photo and resume so you can apply quickly. Your resume and details go to a business only when you apply. Your photo is included only if you tick the box on that application. Your interests are never sent. You can delete your account here at any time."), go);
     const say = message(f); body.appendChild(f);
     pick.addEventListener("change", () => { if (pick.files[0]) shrink(pick.files[0]).then(d => { photo = d; removePhoto = false; paint(d); }).catch(() => say("We couldn't read that picture. Try a JPG or PNG.", true)); });
     f.addEventListener("submit", ev => {
@@ -132,10 +132,12 @@
     box.append(el("p", "apply-note first", "Apply with your saved profile and resume. Replies go to your Stevens email."), form);
     const about = el("textarea"); about.name = "about"; about.rows = 3; about.maxLength = 1200;
     const go = btn(session ? "Apply now" : "Sign in to apply");
-    form.append(field("Note to the business (optional)", about), go);
+    const photoRow = el("label", "photo-opt"), withPhoto = input("withPhoto", "checkbox");
+    photoRow.append(withPhoto, el("span", "", "Include my profile photo with this application (optional)")); photoRow.hidden = true;
+    form.append(field("Note to the business (optional)", about), photoRow, go);
     const say = message(form);
     function send() {
-      run(go, say, "Sending…", () => authed({ action: "apply", role: j.Role || "", business: j.Business || "", employer: employer.toLowerCase(), about: about.value.trim() }).then(r => {
+      run(go, say, "Sending…", () => authed({ action: "apply", role: j.Role || "", business: j.Business || "", employer: employer.toLowerCase(), about: about.value.trim(), includePhoto: !photoRow.hidden && withPhoto.checked }).then(r => {
         if (r.needLogin || r.needProfile) { say(r.error, true); paintNav(); return open(send); }
         if (!r.ok) return say(r.error || "Something went wrong.", true);
         const p = profile || {};
@@ -145,7 +147,7 @@
     }
     // first tap checks the account, then shows who is applying before anything is sent
     let ready = false;
-    function confirmStep() { authed({ action: "getProfile" }).then(r => { if (!r.ok || !r.profile) return; profile = r.profile; ready = true; paintNav(); go.textContent = "Apply in one click"; say("Applying as " + profile.name + " with " + profile.resumeName); }).catch(() => {}); }
+    function confirmStep() { authed({ action: "getProfile" }).then(r => { if (!r.ok || !r.profile) return; profile = r.profile; ready = true; paintNav(); photoRow.hidden = !profile.photo; go.textContent = "Apply in one click"; say("Applying as " + profile.name + " with " + profile.resumeName); }).catch(() => {}); }
     go.addEventListener("click", () => { if (ready && session) send(); else open(() => { form.isConnected && confirmStep(); }); });
     if (session) confirmStep();
     return box;
