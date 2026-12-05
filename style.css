@@ -267,3 +267,4 @@ section[id] { scroll-margin-top: 84px; }
 .photo-opt { display: flex; gap: 10px; align-items: center; margin: 10px 0; cursor: pointer; }
 .photo-opt[hidden] { display: none; }
 .photo-opt input { width: 20px; height: 20px; flex: none; }
+#account-dialog .auto-form > .btn, .apply-flow .auto-form > .btn { margin-top: 18px; }
