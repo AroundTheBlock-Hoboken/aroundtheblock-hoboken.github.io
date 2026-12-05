@@ -253,3 +253,14 @@ section[id] { scroll-margin-top: 84px; }
 @media (max-width: 640px) { .biz-steps { grid-template-columns: 1fr; } }
 
 .site-footer .social-line { margin: 14px 0 0; }
+
+/* accounts */
+#account-dialog h2 { margin-top: 0; }
+.avatar { width: 96px; height: 96px; border-radius: 50%; background: #fff center / cover no-repeat; border: 2px solid var(--line); }
+.avatar.empty { border-style: dashed; }
+.interests { border: 0; padding: 0; margin: 12px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.interests label { cursor: pointer; }
+.interests input { position: absolute; opacity: 0; }
+.interests span { display: inline-block; border: 1.5px solid var(--line); border-radius: 999px; padding: 4px 14px; background: #fff; }
+.interests input:checked + span { background: var(--sage-light); border-color: var(--sage); font-weight: 700; }
+.interests input:focus-visible + span { outline: 3px solid var(--sage); }

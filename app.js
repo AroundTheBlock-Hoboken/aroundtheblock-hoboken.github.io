@@ -15,7 +15,7 @@
   // [NEW] When automatic apply is on, the "How it works" step describes it.
   if (autoApply) {
     const stepText = document.querySelector("#how .steps li:nth-child(2) span");
-    if (stepText) stepText.textContent = "Click Apply, fill in a short form and attach your resume. We send it to the business for you.";
+    if (stepText) stepText.textContent = "Sign in with your Stevens email, save your resume once, then apply in one click.";
   }
 
   // ---------- Page elements ----------
@@ -538,9 +538,9 @@
       apply.appendChild(el("h3", "", "Stevens students only"));
       if (cfg.applyUrl) {
         // Automatic apply is the only way to apply by email: short form + resume upload, sent for the student
-        // (see buildApplyForm). The old "write the email yourself" option was removed on purpose, so every
+        // (see account.js). The old "write the email yourself" option was removed on purpose, so every
         // application arrives in the same format, with the resume attached and the take-down link included.
-        apply.appendChild(buildApplyForm(j, apply, email));
+        apply.appendChild(window.ATBAccount.applyBox(j, email, logApplication));
       } else {
         apply.appendChild(el("p", "apply-note first", "Applications are paused for a moment. Email " + (cfg.contactEmail || "us") + " and we'll help."));
       }
@@ -780,194 +780,6 @@ button.linklike.back{display:inline-block;margin-bottom:10px;text-decoration:non
   })();
 
   // ---------- [NEW] Automatic apply: the form, the Stevens code, and the upload ----------
-  // Talks to your Google script (config.js > applyUrl). The script emails the business, so the
-  // student has nothing to send. If anything fails, the student can still use the Outlook email.
-  let formCount = 0;
-  function buildApplyForm(j, apply, employerEmail) {
-    const KEY = "atb-profile", MAX = 10 * 1024 * 1024, uid = "af" + (++formCount) + "-";
-    let prof = {};
-    try { prof = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { prof = {}; }
-    const old = loadMe();                                    // details saved by the email form: use them here too
-    ["name", "year", "email", "major", "phone", "avail"].forEach(k => { if (!prof[k] && old[k]) prof[k] = old[k]; });
-    const saveProf = p => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {} };
-    const isStevensEmail = v => /^[^\s@]+@stevens\.edu$/i.test(v);
-
-    const wrap = el("div", "apply-flow");
-    const intro = el("p", "apply-note first", "Takes about a minute. Fill in your details, attach your resume, and we send it to the business for you. Replies go to your Stevens email.");
-    const open = el("button", "btn", "Apply now"); open.type = "button";
-    open.setAttribute("aria-label", "Apply now for " + (j.Role || "this job") + " at " + (j.Business || "this business"));
-    const form = el("form", "auto-form"); form.noValidate = true; form.hidden = true;
-    const done = el("div", "apply-done"); done.hidden = true;
-
-    // fields
-    const fields = el("div", "af-fields");
-    const field = (label, input, optional, cls) => {
-      const d = el("div", "af-field" + (cls ? " " + cls : "")), l = el("label", "", label);
-      input.id = uid + (input.name || "x"); l.setAttribute("for", input.id);
-      if (optional) l.appendChild(el("span", "opt", " (optional)"));
-      d.appendChild(l); d.appendChild(input); return d;
-    };
-    const inp = (name, type, auto, val, ph) => {
-      const i = el("input"); i.type = type; i.name = name; if (auto) i.autocomplete = auto; if (val) i.value = val; if (ph) i.placeholder = ph;
-      return i;
-    };
-    const iName = inp("name", "text", "name", prof.name);
-    const iYear = el("select"); iYear.name = "year";
-    [["", "Choose one"], ["Freshman", "Freshman"], ["Sophomore", "Sophomore"], ["Junior", "Junior"], ["Senior", "Senior"], ["Graduate student", "Graduate student"]]
-      .forEach(o => { const op = el("option", "", o[1]); op.value = o[0]; if (o[0] === prof.year) op.selected = true; iYear.appendChild(op); });
-    const iEmail = inp("email", "email", "email", prof.email, "you@stevens.edu"); iEmail.setAttribute("inputmode", "email"); iEmail.autocapitalize = "none";
-    const iMajor = inp("major", "text", "", prof.major);
-    const iPhone = inp("phone", "tel", "tel", prof.phone);
-    const iAvail = inp("availability", "text", "", prof.avail, "e.g. Weekends, Tue/Thu after 3 PM");
-    const iResume = el("input"); iResume.type = "file"; iResume.name = "resume"; iResume.accept = ".pdf,.doc,.docx,application/pdf";
-    const iAbout = el("textarea"); iAbout.name = "about"; iAbout.rows = 3; iAbout.maxLength = 1200;
-    const trap = el("div", "af-trap"); trap.setAttribute("aria-hidden", "true");
-    const iTrap = inp("website", "text", "off"); iTrap.tabIndex = -1; trap.appendChild(iTrap);
-
-    const row2 = (a, b) => { const r = el("div", "af-two"); r.appendChild(a); r.appendChild(b); return r; };
-    fields.appendChild(row2(field("Full name", iName), field("Class year", iYear)));
-    fields.appendChild(field("Stevens email", iEmail));
-    fields.appendChild(row2(field("Major", iMajor), field("Phone", iPhone, true)));
-    fields.appendChild(field("When can you work?", iAvail, true));
-    const resumeField = field("Resume", iResume, false, "af-resume");
-    resumeField.firstChild.appendChild(el("span", "opt", " (PDF or Word, up to 10 MB)"));
-    fields.appendChild(resumeField);
-    fields.appendChild(field("About you", iAbout, true));
-    fields.appendChild(trap);
-
-    // code step
-    const codeBox = el("div", "af-code"); codeBox.hidden = true;
-    const codeHead = el("h4", "", "Check your Stevens email");
-    const codeNote = el("p", "apply-note first", "");
-    const iCode = inp("code", "text", "one-time-code"); iCode.setAttribute("inputmode", "numeric"); iCode.maxLength = 6; iCode.pattern = "[0-9]*";
-    iCode.className = "code-input"; iCode.setAttribute("aria-label", "6-digit code");
-    iCode.id = uid + "code";
-    const codeLinks = el("p", "apply-note");
-    const resend = el("button", "linklike", "Send a new code"); resend.type = "button";
-    const change = el("button", "linklike", "Change email"); change.type = "button";
-    codeLinks.appendChild(resend); codeLinks.appendChild(document.createTextNode(" · ")); codeLinks.appendChild(change);
-    [codeHead, codeNote, iCode, codeLinks].forEach(n => codeBox.appendChild(n));
-
-    const msg = el("p", "apply-msg"); msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
-    const go = el("button", "btn full", "Send my application"); go.type = "submit";
-    const cancel = el("button", "linklike cancel", "Cancel"); cancel.type = "button";
-    const actions = el("div", "af-actions"); actions.appendChild(go); actions.appendChild(cancel);
-    const privacy = el("p", "apply-note", "We email your application and resume to the business and keep a copy so we can follow up with you.");
-    [fields, codeBox, msg, actions, privacy].forEach(n => form.appendChild(n));
-
-    // done
-    const check = el("div", "check-badge", "✓"); check.setAttribute("aria-hidden", "true");
-    const doneTitle = el("h4", "", "Application sent!");
-    const doneSub = el("p", "apply-note first", "");
-    const doneList = el("ul", "next-steps");
-    ["A confirmation is on its way to your Stevens email", "The business replies to your Stevens email, usually within a few days", "Check your inbox and junk folder"]
-      .forEach(t => doneList.appendChild(el("li", "", t)));
-    const back = el("button", "btn ghost", "Back to jobs"); back.type = "button";
-    back.addEventListener("click", () => dlg.close());
-    [check, doneTitle, doneSub, doneList, back].forEach(n => done.appendChild(n));
-
-    wrap.appendChild(intro); wrap.appendChild(open); wrap.appendChild(form); wrap.appendChild(done);
-
-    // behavior
-    let step = "form", sentTo = "", busy = false;
-    const say = (t, bad) => { msg.textContent = t || ""; msg.classList.toggle("err", !!bad); };
-    const showStep = s => {
-      step = s; fields.hidden = s !== "form"; codeBox.hidden = s !== "code";
-      go.textContent = s === "code" ? "Confirm and send" : "Send my application";
-      say("");
-      if (s === "code") { iCode.value = ""; iCode.focus(); }
-    };
-    const setBusy = (b, label) => { busy = b; go.disabled = b; if (b) go.textContent = label; else go.textContent = step === "code" ? "Confirm and send" : "Send my application"; };
-    open.addEventListener("click", () => { intro.hidden = true; open.hidden = true; form.hidden = false; iName.focus(); });
-    cancel.addEventListener("click", () => { form.hidden = true; intro.hidden = false; open.hidden = false; showStep("form"); open.focus(); });
-    change.addEventListener("click", () => { showStep("form"); iEmail.focus(); });
-
-    function post(payload) {
-      const call = fetch(cfg.applyUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })
-        .then(r => r.json());
-      const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 90000));
-      return Promise.race([call, timeout]);
-    }
-    const netFail = () => say("We couldn't reach the server. Check your connection and try again. Still stuck? Email " + (cfg.contactEmail || "us") + " and we'll help.", true);
-    function readResume() {
-      return new Promise((res, rej) => {
-        const f = iResume.files && iResume.files[0]; if (!f) return rej(new Error("none"));
-        const r = new FileReader();
-        r.onload = () => res({ name: f.name, data: String(r.result).split(",")[1] || "" });
-        r.onerror = () => rej(new Error("read"));
-        r.readAsDataURL(f);
-      });
-    }
-    function validate() {
-      const f = iResume.files && iResume.files[0], email = iEmail.value.trim();
-      if (iName.value.trim().length < 2) return [iName, "Please enter your full name."];
-      if (!iYear.value) return [iYear, "Please choose your class year."];
-      if (!isStevensEmail(email)) return [iEmail, "Please use your Stevens email (it ends in @stevens.edu)."];
-      if (iMajor.value.trim().length < 2) return [iMajor, "Please enter your major."];
-      if (!f) return [iResume, "Please attach your resume (PDF or Word)."];
-      if (!/\.(pdf|docx?)$/i.test(f.name)) return [iResume, "Your resume needs to be a PDF or Word file."];
-      if (f.size > MAX) return [iResume, "That file is over 10 MB. Please attach a smaller one."];
-      return null;
-    }
-    function payload(extra) {
-      return readResume().then(resume => Object.assign({
-        action: "apply", role: j.Role || "", business: j.Business || "", employer: (employerEmail || "").toLowerCase(),
-        name: iName.value.trim(), year: iYear.value, email: iEmail.value.trim().toLowerCase(), major: iMajor.value.trim(),
-        phone: iPhone.value.trim(), availability: iAvail.value.trim(), about: iAbout.value.trim(), website: iTrap.value, resume: resume
-      }, extra));
-    }
-    function sendCode() {
-      const email = iEmail.value.trim().toLowerCase();
-      setBusy(true, "Sending code…");
-      return post({ action: "sendCode", email: email }).then(r => {
-        setBusy(false);
-        if (!r.ok) { say(r.error || "We couldn't send the code. Please try again.", true); return; }
-        sentTo = email;
-        codeNote.textContent = "We sent a 6-digit code to " + email + ". It can take a minute. Check your junk folder too.";
-        showStep("code");
-      }).catch(() => { setBusy(false); netFail(); });
-    }
-    function succeed(r) {
-      const mine = { name: iName.value.trim(), year: iYear.value, email: iEmail.value.trim().toLowerCase(), major: iMajor.value.trim(), phone: iPhone.value.trim(), avail: iAvail.value.trim() };
-      saveProf(Object.assign({}, mine, { token: r.token || "" }));
-      saveMe(Object.assign(loadMe(), mine));                 // so the email form is pre-filled too
-      // also add it to the team's existing Applications log, marked "Automatic" (only after it was really sent)
-      logApplication(j, employerEmail || "", { name: mine.name, email: mine.email, year: mine.year, major: mine.major, phone: mine.phone,
-        avail: mine.avail, about: iAbout.value.trim() }, "Automatic (sent)");
-      doneSub.textContent = (j.Business || "The business") + " got your application and resume.";
-      form.hidden = true; done.hidden = false;
-      const alt = apply.querySelector(".alt-mail"); if (alt) alt.hidden = true;
-      done.scrollIntoView && done.scrollIntoView({ block: "nearest" });
-    }
-    function submitApplication(code) {
-      const email = iEmail.value.trim().toLowerCase();
-      const token = prof.email === email ? (prof.token || "") : "";
-      setBusy(true, "Sending…");
-      return payload(code ? { code: code } : { token: token }).then(p => post(p)).then(r => {
-        setBusy(false);
-        if (r.ok) { succeed(r); return; }
-        if (r.needCode) { prof.token = ""; return sendCode(); }
-        if (r.token) prof.token = r.token;
-        say(r.error || "Something went wrong. Please try again.", true);
-        if (step === "code" && /code/i.test(r.error || "")) iCode.focus();
-      }).catch(e => { setBusy(false); if (e && e.message === "read") say("We couldn't read that file. Please choose it again.", true); else netFail(); });
-    }
-    form.addEventListener("submit", ev => {
-      ev.preventDefault(); if (busy) return;
-      if (step === "code") {
-        const c = iCode.value.replace(/\D/g, "");
-        if (c.length !== 6) { say("Please type the 6-digit code from your email.", true); iCode.focus(); return; }
-        submitApplication(c); return;
-      }
-      const bad = validate();
-      if (bad) { say(bad[1], true); bad[0].focus(); return; }
-      submitApplication("");
-    });
-    resend.addEventListener("click", () => { if (!busy) sendCode(); });
-    ["input", "change"].forEach(ev => form.addEventListener(ev, () => { if (msg.classList.contains("err")) say(""); }));
-    return wrap;
-  }
-
   // ---------- [NEW] The email the student sends ----------
   // EDIT THE WORDING HERE. Each line below becomes a line in the email.
   const isPhone = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
