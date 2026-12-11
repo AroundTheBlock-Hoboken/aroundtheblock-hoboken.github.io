@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Post a job | Around the Block</title>
+  <meta name="theme-color" content="#F9F6F5">
+  <link rel="icon" href="mascot.png">
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=38">
+  <style>
+    .post-box{max-width:640px;margin:0 auto;background:#fff;border:1.5px solid var(--line);border-radius:var(--radius);padding:28px}
+    .post-box h3{margin:26px 0 0;font-size:1.4rem}
+    .post-box h3:first-child{margin-top:0}
+    .check-line{display:flex;gap:10px;align-items:center;margin-top:14px}
+    .check-line input{width:20px;height:20px;flex:none}
+    .post-box .btn{width:100%;margin-top:22px}
+    .intro{text-align:center;color:var(--muted);max-width:620px;margin:0 auto 24px}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a href="./" class="brand"><img src="logo.png" alt="Around the Block" class="logo"></a>
+      <nav aria-label="Main"><a href="./#jobs">Jobs</a><a href="./#businesses">For businesses</a><a href="./#contact">Contact</a></nav>
+    </div>
+  </header>
+  <main class="section">
+    <div class="wrap">
+      <h1 class="section-title">Post a job</h1>
+      <p class="intro">Hire Stevens students who live and study around the block. Tell us about the role and we'll review it before it goes live. Your first listing is free.</p>
+      <form id="post-form" class="post-box auto-form">
+        <h3>Your business</h3>
+        <div class="af-field"><label for="business">Business name</label><input id="business" name="business" required maxlength="80"></div>
+        <div class="af-two">
+          <div class="af-field"><label for="type">Type</label>
+            <select id="type" name="type" required><option value="">Choose one</option><option>Coffee shop</option><option>Restaurant</option><option>Retail</option><option>Other</option></select></div>
+          <div class="af-field"><label for="location">Street address</label><input id="location" name="location" required maxlength="120"></div>
+        </div>
+        <div class="af-field"><label for="website">Website <span class="opt">(optional)</span></label><input id="website" name="website" maxlength="120"></div>
+
+        <h3>The job</h3>
+        <div class="af-two">
+          <div class="af-field"><label for="role">Job title</label><input id="role" name="role" required maxlength="60" placeholder="Barista"></div>
+          <div class="af-field"><label for="pay">Pay</label><input id="pay" name="pay" required maxlength="40" placeholder="$17/hr"></div>
+        </div>
+        <div class="af-field"><label for="hours">Hours and shifts</label><textarea id="hours" name="hours" rows="3" required maxlength="400" placeholder="Weekends 8 AM - 2 PM"></textarea></div>
+        <div class="af-field"><label for="description">About the job</label><textarea id="description" name="description" rows="4" required maxlength="900" placeholder="2 to 5 sentences"></textarea></div>
+        <div class="af-field"><label for="experience">Experience needed <span class="opt">(optional)</span></label><input id="experience" name="experience" maxlength="60" placeholder="No experience needed"></div>
+        <label class="check-line"><input type="checkbox" name="holiday" value="yes"> Students must be able to work over the holidays</label>
+        <div class="af-field"><label for="expires">Last day to apply <span class="opt">(optional, otherwise 30 days)</span></label><input id="expires" name="expires" type="date"></div>
+
+        <h3>Contact</h3>
+        <div class="af-field"><label for="apply">Email that receives applications</label><input id="apply" name="apply" type="email" required maxlength="120"></div>
+        <div class="af-two">
+          <div class="af-field"><label for="contact">Your name</label><input id="contact" name="contact" required maxlength="80"></div>
+          <div class="af-field"><label for="email">Your email <span class="opt">(for payment and updates)</span></label><input id="email" name="email" type="email" required maxlength="120"></div>
+        </div>
+        <div class="af-trap" aria-hidden="true"><input name="company" tabindex="-1" autocomplete="off"></div>
+        <button class="btn" type="submit">Send for review</button>
+        <p id="msg" class="apply-msg" role="status"></p>
+      </form>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap"><p class="foot-small">Around the Block · Hoboken, NJ</p></div></footer>
+  <script src="post.js?v=1"></script>
+</body>
+</html>
